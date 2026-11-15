@@ -8,6 +8,7 @@ using SyncLib;
 using SyncLib.Items;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.Events;
 
 [assembly: MelonInfo(typeof(CGNiksCustomResources.Core), "CGNiksCustomResources", "1.0.0", "CGNik", null)]
 [assembly: MelonGame("Alta", "A Township Tale")]
@@ -122,7 +123,20 @@ namespace CGNiksCustomResources
 
                 typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
                 BreakOnImpact.TransformProxyEvent onServerBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
-                onServerBreak.Invoked += (TransformProxy transformProxy) => { MelonLogger.Msg("yo"); networkEntity_glassSquare.SceneDestroy(); };
+                BreakOnImpact.TransformProxyHandler triggered = (BreakOnImpact.TransformProxyHandler)typeof(AltaEvent<TransformProxy, BreakOnImpact.TransformProxyHandler>).GetField("triggered", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(onServerBreak);
+                var persistentCallGroup = typeof(UnityEventBase).GetField("m_PersistentCalls", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(triggered as UnityEventBase);
+                Type persistentCallType = typeof(UnityEventBase).Assembly.GetType("UnityEngine.Events.PersistentCall");
+                var persistentCall = Activator.CreateInstance(persistentCallType, true);
+                persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall,
+                    [
+                        networkEntity_glassSquare,
+                        typeof(NetworkEntity),
+                        "SceneDestroy"
+                    ]
+                );
+                persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall, PersistentListenerMode.Void);
+                persistentCallGroup.GetType().GetMethod("AddListener", [persistentCallType]).Invoke(persistentCallGroup, [persistentCall]);
+                typeof(UnityEventBase).GetMethod("RebuildPersistentCallsIfNeeded", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(triggered, null);
             }
         }
 
