@@ -25,6 +25,7 @@ namespace CGNiksCustomResources
             MelonLogger.Msg("Initialized.");
             MateriaLib.Main.SetupMaterial += SetupMaterial;
             NetworkPrefabRegistry.RegisterPrefabs += NetworkPrefabRegistry_RegisterPrefabs;
+            NetworkPrefabRegistry.OnItemsFinishedRegistering += NetworkPrefabRegistry_OnItemsFinishedRegistering;
         }
 
         private static GameObject GetGameObjectFromAssetBundle(string embeddedPath, string objectName)
@@ -70,34 +71,48 @@ namespace CGNiksCustomResources
             return libMaterial;
         }
 
-        private void NetworkPrefabRegistry_RegisterPrefabs()
+        private NetworkPrefab RegisterPrefab(string objectName, string customPrefabId, bool isItem)
         {
-            // Remember to set your Asset Bundle as an "Embedded resource"!
             GameObject obj = GetGameObjectFromAssetBundle(
-                embeddedPath: "CGNiksCustomCraftingIngredients.Resources.cgnikscustomcraftingingredients",
-                objectName: "Glass Square"
+                embeddedPath: "CGNiksCustomResources.Resources.cgnikscustomresources",
+                objectName: objectName
             );
-
-            // This only registers it as a Network Prefab, giving it a unique HashId per server that stays consistant even when uninstalled and reinstalled.
-            // For some occasions, you will only need to register it as a NetworkPrefab for structures that require network behaviours.
             NetworkPrefab? prefab = this.RegisterCustomPrefab(
                 prefab: obj,
-                CustomPrefabId: "Glass Square"
+                CustomPrefabId: customPrefabId
             );
-            
-            if (prefab is null)
+            if (prefab is null) { return null; }
+            if (isItem) { Item? item = prefab.RegisterCustomItem(); }
+            return prefab;
+        }
+
+        private static NetworkPrefab FindCustomPrefab(string id, string modName, string modAuthor)
+        {
+            HashRegistryFile registryFile = typeof(NetworkPrefabRegistry).GetProperty("Registry", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null) as HashRegistryFile;
+
+            ModHashRegistry modRegistry = registryFile?.Mods.FirstOrDefault(m => m.ModId == $"{modName}.{modAuthor}");
+            if (modRegistry == null || !modRegistry.ItemHashes.TryGetValue($"{id} ({modName})", out int hash)) { return null; }
+
+            return NetworkPrefabRegistry.RegisteredCustomPrefabs.TryGetValue(hash, out var prefab) ? prefab : null;
+        }
+
+
+        private void NetworkPrefabRegistry_RegisterPrefabs()
+        {
+            NetworkPrefab networkPrefab_glassSquare = RegisterPrefab("Glass Square", "Glass Square", true);
+        }
+
+        private void NetworkPrefabRegistry_OnItemsFinishedRegistering()
+        {
+            NetworkPrefab networkPrefab_glassSquare = FindCustomPrefab("Glass Square", "CGNiksCustomResources", "CGNik");
+            if (networkPrefab_glassSquare != null)
             {
-                // Failed to register this prefab.
-
-                // This can mean two things:
-                // - An issue occured while registering (Which will be logged)
-                // - The client had this mod, while the server didn't, so it was skipped.
-
-                return;
+                BreakOnImpact breakOnImpact = networkPrefab_glassSquare.gameObject.AddComponent<BreakOnImpact>();
+                typeof(NetworkEntityBehaviour).GetField("entity", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, networkPrefab_glassSquare.Entity);
+                typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
+                BreakOnImpact.TransformProxyEvent onServerBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
+                onServerBreak.Invoked += (TransformProxy transformProxy) => { networkPrefab_glassSquare.Entity.SceneDestroy(); };
             }
-
-            // It will find the Item component, and setup accordingly.
-            Item? item = prefab.RegisterCustomItem();
         }
 
         private void SetupMaterial()
@@ -106,7 +121,7 @@ namespace CGNiksCustomResources
 
             LibMaterial glassLibMaterial = new LibMaterial("Glass", 61460);
             glassPhysicalMaterial = glassLibMaterial.physicalMaterial;
-            typeof(PhysicalMaterial).GetField("sourceMaterialHash", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(glassPhysicalMaterial, glassPhysicalMaterial.Hash);
+            glassLibMaterial.SetSourceMaterialHash(glassPhysicalMaterial.Hash);
             LibMaterial.NewMaterials.Add(glassLibMaterial);
             glassLibMaterial.Configure(new MaterialConfig { });
             Material[] materials = Resources.FindObjectsOfTypeAll<Material>();
