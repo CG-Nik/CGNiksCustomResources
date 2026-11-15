@@ -96,6 +96,15 @@ namespace CGNiksCustomResources
             return NetworkPrefabRegistry.RegisteredCustomPrefabs.TryGetValue(hash, out var prefab) ? prefab : null;
         }
 
+        private static void SetUpNetworkEntityBehaviour(NetworkEntityBehaviour networkEntityBehaviour, NetworkEntity networkEntity)
+        {
+            typeof(NetworkEntityBehaviour).GetField("entity", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(networkEntityBehaviour, networkEntity);
+
+            FieldInfo fieldInfo = typeof(NetworkEntity).GetField("networkEntityBehaviours", BindingFlags.Instance | BindingFlags.NonPublic);
+            List<MonoBehaviour> behaviours = ((MonoBehaviour[])fieldInfo.GetValue(networkEntity)).ToList();
+            behaviours.Add(networkEntityBehaviour);
+            fieldInfo.SetValue(networkEntity, behaviours.ToArray());
+        }
 
         private void NetworkPrefabRegistry_RegisterPrefabs()
         {
@@ -108,10 +117,12 @@ namespace CGNiksCustomResources
             if (networkPrefab_glassSquare != null)
             {
                 BreakOnImpact breakOnImpact = networkPrefab_glassSquare.gameObject.AddComponent<BreakOnImpact>();
-                typeof(NetworkEntityBehaviour).GetField("entity", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, networkPrefab_glassSquare.Entity);
+                NetworkEntity networkEntity_glassSquare = networkPrefab_glassSquare.Entity;
+                SetUpNetworkEntityBehaviour(breakOnImpact, networkEntity_glassSquare);
+
                 typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
                 BreakOnImpact.TransformProxyEvent onServerBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
-                onServerBreak.Invoked += (TransformProxy transformProxy) => { networkPrefab_glassSquare.Entity.SceneDestroy(); };
+                onServerBreak.Invoked += (TransformProxy transformProxy) => { MelonLogger.Msg("yo"); networkEntity_glassSquare.SceneDestroy(); };
             }
         }
 
