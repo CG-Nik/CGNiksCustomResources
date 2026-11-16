@@ -172,7 +172,7 @@ namespace CGNiksCustomResources
                 PhysicalMaterialPart physicalMaterialPart = networkPrefab_glassSquare.gameObject.AddComponent<PhysicalMaterialPart>();
                 SetUpNetworkEntityBehaviour(physicalMaterialPart, networkEntity_glassSquare);
 
-                typeof(PhysicalMaterialPart).GetField("physicalMaterialPart", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassPhysicalMaterial);
+                typeof(PhysicalMaterialPart).GetField("physicalMaterial", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassPhysicalMaterial);
                 typeof(PhysicalMaterialPart).GetField("materialChannel", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, PhysicalMaterialChannel.A);
 
                 Renderer[] renderers = networkPrefab_glassSquare.gameObject.GetComponentsInChildren<Renderer>().ToArray();
