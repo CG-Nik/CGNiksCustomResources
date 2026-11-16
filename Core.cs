@@ -121,11 +121,15 @@ namespace CGNiksCustomResources
                 NetworkEntity networkEntity_glassSquare = networkPrefab_glassSquare.Entity;
                 SetUpNetworkEntityBehaviour(breakOnImpact, networkEntity_glassSquare);
 
+                typeof(BreakOnImpact).GetField("breakVelocitySquared", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, 32f);
+                typeof(BreakOnImpact).GetField("hitVelocitySquared", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, 9f);
+
+                Type persistentCallType = typeof(UnityEventBase).Assembly.GetType("UnityEngine.Events.PersistentCall");
+
                 typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
                 BreakOnImpact.TransformProxyEvent onServerBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
                 BreakOnImpact.TransformProxyHandler triggered = (BreakOnImpact.TransformProxyHandler)typeof(AltaEvent<TransformProxy, BreakOnImpact.TransformProxyHandler>).GetField("triggered", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(onServerBreak);
-                var persistentCallGroup = typeof(UnityEventBase).GetField("m_PersistentCalls", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(triggered as UnityEventBase);
-                Type persistentCallType = typeof(UnityEventBase).Assembly.GetType("UnityEngine.Events.PersistentCall");
+                var persistentCallGroup = typeof(UnityEventBase).GetField("m_PersistentCalls", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(triggered);
                 var persistentCall = Activator.CreateInstance(persistentCallType, true);
                 persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall,
                     [
@@ -137,6 +141,26 @@ namespace CGNiksCustomResources
                 persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall, PersistentListenerMode.Void);
                 persistentCallGroup.GetType().GetMethod("AddListener", [persistentCallType]).Invoke(persistentCallGroup, [persistentCall]);
                 typeof(UnityEventBase).GetMethod("RebuildPersistentCallsIfNeeded", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(triggered, null);
+
+                typeof(BreakOnImpact).GetField("onClientBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
+                BreakOnImpact.TransformProxyEvent onClientBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onClientBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
+                BreakOnImpact.TransformProxyHandler triggered_client = (BreakOnImpact.TransformProxyHandler)typeof(AltaEvent<TransformProxy, BreakOnImpact.TransformProxyHandler>).GetField("triggered", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(onClientBreak);
+                var persistentCallGroup_client = typeof(UnityEventBase).GetField("m_PersistentCalls", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(triggered_client);
+                var persistentCall_client = Activator.CreateInstance(persistentCallType, true);
+                persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall_client,
+                    [
+                        Resources.FindObjectsOfTypeAll<SoundEffectSet>().Where(sound => sound.name == "Glass Break").First(),
+                        typeof(SoundEffectSet),
+                        "PlayAtObject"
+                    ]
+                );
+                persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall_client, PersistentListenerMode.Object);
+                var arguments_client = persistentCallType.GetField("m_Arguments", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(persistentCall_client);
+                arguments_client.GetType().GetField("m_BoolArgument", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, true);
+                arguments_client.GetType().GetField("m_ObjectArgument", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, networkPrefab_glassSquare.gameObject.transform);
+                arguments_client.GetType().GetField("m_ObjectArgumentAssemblyTypeName", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, typeof(Transform).AssemblyQualifiedName);
+                persistentCallGroup_client.GetType().GetMethod("AddListener", [persistentCallType]).Invoke(persistentCallGroup_client, [persistentCall_client]);
+                typeof(UnityEventBase).GetMethod("RebuildPersistentCallsIfNeeded", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(triggered_client, null);
             }
         }
 
