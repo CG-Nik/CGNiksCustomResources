@@ -1,14 +1,18 @@
-﻿using Alta.Caves;
+﻿using Alta;
+using Alta.Blacksmithing;
+using Alta.Caves;
 using Alta.Inventory;
 using Alta.Networking;
 using CustomDistributionAPI;
 using MateriaLib;
 using MelonLoader;
+using MelonLoader.TinyJSON;
 using SyncLib;
 using SyncLib.Items;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
+using static UnityEngine.Rendering.VirtualTexturing.Debugging;
 
 [assembly: MelonInfo(typeof(CGNiksCustomResources.Core), "CGNiksCustomResources", "1.0.0", "CGNik", null)]
 [assembly: MelonGame("Alta", "A Township Tale")]
@@ -117,8 +121,10 @@ namespace CGNiksCustomResources
             NetworkPrefab networkPrefab_glassSquare = FindCustomPrefab("Glass Square", "CGNiksCustomResources", "CGNik");
             if (networkPrefab_glassSquare != null)
             {
-                BreakOnImpact breakOnImpact = networkPrefab_glassSquare.gameObject.AddComponent<BreakOnImpact>();
                 NetworkEntity networkEntity_glassSquare = networkPrefab_glassSquare.Entity;
+
+                // BreakOnImpact
+                BreakOnImpact breakOnImpact = networkPrefab_glassSquare.gameObject.AddComponent<BreakOnImpact>();
                 SetUpNetworkEntityBehaviour(breakOnImpact, networkEntity_glassSquare);
 
                 typeof(BreakOnImpact).GetField("breakVelocitySquared", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, 32f);
@@ -161,6 +167,18 @@ namespace CGNiksCustomResources
                 arguments_client.GetType().GetField("m_ObjectArgumentAssemblyTypeName", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, typeof(Transform).AssemblyQualifiedName);
                 persistentCallGroup_client.GetType().GetMethod("AddListener", [persistentCallType]).Invoke(persistentCallGroup_client, [persistentCall_client]);
                 typeof(UnityEventBase).GetMethod("RebuildPersistentCallsIfNeeded", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(triggered_client, null);
+
+                // PhysicalMaterialPart
+                PhysicalMaterialPart physicalMaterialPart = networkPrefab_glassSquare.gameObject.AddComponent<PhysicalMaterialPart>();
+                SetUpNetworkEntityBehaviour(physicalMaterialPart, networkEntity_glassSquare);
+
+                typeof(PhysicalMaterialPart).GetField("physicalMaterialPart", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassPhysicalMaterial);
+                typeof(PhysicalMaterialPart).GetField("materialChannel", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, PhysicalMaterialChannel.A);
+
+                Renderer[] renderers = networkPrefab_glassSquare.gameObject.GetComponentsInChildren<Renderer>().ToArray();
+                typeof(PhysicalMaterialPart).GetField("renderers", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, renderers);
+                
+                typeof(PhysicalMaterialPart).GetField("materialDistribution", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassMaterialDistribution);
             }
         }
 
