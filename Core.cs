@@ -6,13 +6,11 @@ using Alta.Networking;
 using CustomDistributionAPI;
 using MateriaLib;
 using MelonLoader;
-using MelonLoader.TinyJSON;
 using SyncLib;
 using SyncLib.Items;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
-using static UnityEngine.Rendering.VirtualTexturing.Debugging;
 
 [assembly: MelonInfo(typeof(CGNiksCustomResources.Core), "CGNiksCustomResources", "1.0.0", "CGNik", null)]
 [assembly: MelonGame("Alta", "A Township Tale")]
@@ -22,6 +20,10 @@ namespace CGNiksCustomResources
 {
     public class Core : MelonMod
     {
+        public static Action PreSetUpGlassRecipes = () => { };
+        public static Action SetUpGlassRecipes = () => { };
+        public static Action PostSetUpGlassRecipes = () => { };
+
         public static Distribution glassMaterialDistribution;
         public static PhysicalMaterial glassPhysicalMaterial;
 
@@ -31,7 +33,8 @@ namespace CGNiksCustomResources
             MateriaLib.Main.SetupMaterial += SetupMaterial;
             NetworkPrefabRegistry.RegisterPrefabs += NetworkPrefabRegistry_RegisterPrefabs;
             NetworkPrefabRegistry.OnItemsFinishedRegistering += NetworkPrefabRegistry_OnItemsFinishedRegistering;
-            CustomRecipesAPI.Core.SetUpRecipes += SetupRecipes;
+            CustomRecipesAPI.Core.SetUpRecipes += SetUpRecipes;
+            SetUpGlassRecipes += SetUpBaseGlassRecipes;
         }
 
         private static GameObject GetGameObjectFromAssetBundle(string embeddedPath, string objectName)
@@ -77,6 +80,25 @@ namespace CGNiksCustomResources
             return libMaterial;
         }
 
+        private static void InvokeEach(Action action, string eventName)
+        {
+            if (action == null)
+                return;
+
+            foreach (Action subscriber in action.GetInvocationList())
+            {
+                try
+                {
+                    subscriber();
+                }
+                catch (Exception ex)
+                {
+                    MelonLogger.Error($"{eventName} subscriber {subscriber.Method.DeclaringType?.FullName}.{subscriber.Method.Name} from {subscriber.Method.DeclaringType?.Assembly.GetName().Name} failed, continuing with the others");
+                    MelonLogger.Error(ex);
+                }
+            }
+        }
+
         private (NetworkPrefab, Item) RegisterPrefab(string objectName, string customPrefabId, bool isItem)
         {
             GameObject obj = GetGameObjectFromAssetBundle(
@@ -92,7 +114,7 @@ namespace CGNiksCustomResources
             return (prefab, null);
         }
 
-        private static NetworkPrefab FindCustomPrefab(string id, string modName, string modAuthor)
+        public static NetworkPrefab FindCustomPrefab(string id, string modName, string modAuthor)
         {
             HashRegistryFile registryFile = typeof(NetworkPrefabRegistry).GetProperty("Registry", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null) as HashRegistryFile;
 
@@ -102,10 +124,10 @@ namespace CGNiksCustomResources
             return NetworkPrefabRegistry.RegisteredCustomPrefabs.TryGetValue(hash, out var prefab) ? prefab : null;
         }
 
-        private static Item FindCustomItem(string prefabId, string modName, string modAuthor)
+        public static Item FindCustomItem(string prefabId, string modName, string modAuthor)
         {
             NetworkPrefab networkPrefab = FindCustomPrefab(prefabId, modName, modAuthor);
-            return Item.All.Where(item => item.Hash == networkPrefab.Hash).FirstOrDefault();
+            return Item.All.Where(item => item.Hash == networkPrefab.Hash).FirstOrDefault(); 
         }
 
         private static void SetUpNetworkEntityBehaviour(NetworkEntityBehaviour networkEntityBehaviour, NetworkEntity networkEntity)
@@ -186,6 +208,11 @@ namespace CGNiksCustomResources
                 typeof(PhysicalMaterialPart).GetField("renderers", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, renderers);
                 
                 typeof(PhysicalMaterialPart).GetField("materialDistribution", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassMaterialDistribution);
+
+                // SmeltingRecipes
+                InvokeEach(PreSetUpGlassRecipes, nameof(PreSetUpGlassRecipes));
+                InvokeEach(SetUpGlassRecipes, nameof(SetUpGlassRecipes));
+                InvokeEach(PostSetUpGlassRecipes, nameof(PostSetUpGlassRecipes));
             }
         }
 
@@ -457,15 +484,21 @@ namespace CGNiksCustomResources
             );
         }
 
-        private void SetupRecipes()
+        private void SetUpRecipes()
         {
+            Item sandstoneStone = Item.All.Where(item => item.Hash == 19822u).First();
+
+            CustomRecipesAPI.Core.itemsToAddToSmelter.Add(sandstoneStone);
+        }
+
+        private void SetUpBaseGlassRecipes()
+        {
+            SmelterUpgrades smelterUpgrades_default = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 35404u).First();
             SmelterUpgrades smelterUpgrades_gem1 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 23872u).First();
             SmelterUpgrades smelterUpgrades_gem2 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 28650u).First();
             SmelterUpgrades smelterUpgrades_gem3 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 33428u).First();
             Item sandstoneStone = Item.All.Where(item => item.Hash == 19822u).First();
             Item glassSquare = FindCustomItem("Glass Square", "CGNiksCustomResources", "CGNik");
-
-            CustomRecipesAPI.Core.itemsToAddToSmelter.Add(sandstoneStone);
 
             CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
                 "Glass Recipe",
@@ -484,7 +517,9 @@ namespace CGNiksCustomResources
                         glassSquare,
                         1
                     )
-                }
+                },
+                smelterUpgrades_default,
+                true
             );
         }
     }
