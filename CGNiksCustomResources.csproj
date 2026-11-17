@@ -129,6 +129,9 @@
 		<Reference Include="CustomDistributionAPI">
 		  <HintPath>D:\Games\A Township Tale Server\A Township Tale\Mods\CustomDistributionAPI.dll</HintPath>
 		</Reference>
+		<Reference Include="CustomRecipesAPI">
+		  <HintPath>D:\Games\A Township Tale Server\A Township Tale\Mods\CustomRecipesAPI.dll</HintPath>
+		</Reference>
 		<Reference Include="EmbedIO">
 			<HintPath>$(GamePath)/A Township Tale_Data\Managed\EmbedIO.dll</HintPath>
 		</Reference>

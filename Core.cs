@@ -31,6 +31,7 @@ namespace CGNiksCustomResources
             MateriaLib.Main.SetupMaterial += SetupMaterial;
             NetworkPrefabRegistry.RegisterPrefabs += NetworkPrefabRegistry_RegisterPrefabs;
             NetworkPrefabRegistry.OnItemsFinishedRegistering += NetworkPrefabRegistry_OnItemsFinishedRegistering;
+            CustomRecipesAPI.Core.SetUpRecipes += SetupRecipes;
         }
 
         private static GameObject GetGameObjectFromAssetBundle(string embeddedPath, string objectName)
@@ -76,7 +77,7 @@ namespace CGNiksCustomResources
             return libMaterial;
         }
 
-        private NetworkPrefab RegisterPrefab(string objectName, string customPrefabId, bool isItem)
+        private (NetworkPrefab, Item) RegisterPrefab(string objectName, string customPrefabId, bool isItem)
         {
             GameObject obj = GetGameObjectFromAssetBundle(
                 embeddedPath: "CGNiksCustomResources.Resources.cgnikscustomresources",
@@ -86,9 +87,9 @@ namespace CGNiksCustomResources
                 prefab: obj,
                 CustomPrefabId: customPrefabId
             );
-            if (prefab is null) { return null; }
-            if (isItem) { Item? item = prefab.RegisterCustomItem(); }
-            return prefab;
+            if (prefab is null) { return (null, null); }
+            if (isItem) { return (prefab, prefab.RegisterCustomItem()); }
+            return (prefab, null);
         }
 
         private static NetworkPrefab FindCustomPrefab(string id, string modName, string modAuthor)
@@ -99,6 +100,12 @@ namespace CGNiksCustomResources
             if (modRegistry == null || !modRegistry.ItemHashes.TryGetValue($"{id} ({modName})", out int hash)) { return null; }
 
             return NetworkPrefabRegistry.RegisteredCustomPrefabs.TryGetValue(hash, out var prefab) ? prefab : null;
+        }
+
+        private static Item FindCustomItem(string prefabId, string modName, string modAuthor)
+        {
+            NetworkPrefab networkPrefab = FindCustomPrefab(prefabId, modName, modAuthor);
+            return Item.All.Where(item => item.Hash == networkPrefab.Hash).FirstOrDefault();
         }
 
         private static void SetUpNetworkEntityBehaviour(NetworkEntityBehaviour networkEntityBehaviour, NetworkEntity networkEntity)
@@ -113,7 +120,7 @@ namespace CGNiksCustomResources
 
         private void NetworkPrefabRegistry_RegisterPrefabs()
         {
-            NetworkPrefab networkPrefab_glassSquare = RegisterPrefab("Glass Square", "Glass Square", true);
+            RegisterPrefab("Glass Square", "Glass Square", true);
         }
 
         private void NetworkPrefabRegistry_OnItemsFinishedRegistering()
@@ -445,6 +452,37 @@ namespace CGNiksCustomResources
                         }),
                         80f,
                         100f
+                    )
+                }
+            );
+        }
+
+        private void SetupRecipes()
+        {
+            SmelterUpgrades smelterUpgrades_gem1 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 23872u).First();
+            SmelterUpgrades smelterUpgrades_gem2 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 28650u).First();
+            SmelterUpgrades smelterUpgrades_gem3 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 33428u).First();
+            Item sandstoneStone = Item.All.Where(item => item.Hash == 19822u).First();
+            Item glassSquare = FindCustomItem("Glass Square", "CGNiksCustomResources", "CGNik");
+
+            CustomRecipesAPI.Core.itemsToAddToSmelter.Add(sandstoneStone);
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Glass Recipe",
+                61560,
+                5f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        1
                     )
                 }
             );
