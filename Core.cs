@@ -500,10 +500,13 @@ namespace CGNiksCustomResources
             Item sandstoneStone = Item.All.Where(item => item.Hash == 19822u).First();
             Item glassSquare = FindCustomItem("Glass Square", "CGNiksCustomResources", "CGNik");
 
+            CustomRecipesAPI.Core.itemsToAddToSmelter.Add(sandstoneStone);
+            CustomRecipesAPI.Core.AddItemsToFilters();
+
             CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
                 "Glass Recipe",
                 61560,
-                5f,
+                3f,
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
@@ -519,6 +522,266 @@ namespace CGNiksCustomResources
                     )
                 },
                 smelterUpgrades_default,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Copper Glass Recipe",
+                61561,
+                5f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        1
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.CopperIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        1
+                    )
+                },
+                smelterUpgrades_default,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Iron Glass Recipe",
+                61562,
+                5f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        1
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.IronIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        1
+                    )
+                },
+                smelterUpgrades_default,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Gold Glass Recipe",
+                61563,
+                5f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        3
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.GoldIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        3
+                    )
+                },
+                smelterUpgrades_default,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Silver Glass Recipe",
+                61564,
+                5f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        3
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.SilverIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        3
+                    )
+                },
+                smelterUpgrades_gem1,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Mythril Glass Recipe",
+                61565,
+                5f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        3
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.MythrilIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        3
+                    )
+                },
+                smelterUpgrades_gem2,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Red Iron Glass Recipe",
+                61566,
+                7f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        3
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.RedIronIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        3
+                    )
+                },
+                smelterUpgrades_gem1,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "White Gold Glass Recipe",
+                61567,
+                7f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        3
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.WhiteGoldIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        3
+                    )
+                },
+                smelterUpgrades_gem2,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Carsi Glass Recipe",
+                61568,
+                7f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        3
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.CarsiIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        3
+                    )
+                },
+                smelterUpgrades_gem2,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Orchi Glass Recipe",
+                61569,
+                8f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        3
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.OrchiIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        3
+                    )
+                },
+                smelterUpgrades_gem3,
+                true
+            );
+
+            CustomRecipesAPI.Core.SetUpSmeltingRecipeThroughCode(
+                "Evinon Steel Glass Recipe",
+                61570,
+                10f,
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        sandstoneStone,
+                        3
+                    ),
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.EvinonSteelIngot],
+                        1
+                    )
+                },
+                new ItemCount[]
+                {
+                    CustomRecipesAPI.Core.CreateItemCount(
+                        glassSquare,
+                        3
+                    )
+                },
+                smelterUpgrades_gem3,
                 true
             );
         }
