@@ -1,16 +1,20 @@
 ﻿using Alta;
 using Alta.Blacksmithing;
 using Alta.Caves;
+using Alta.Chunks;
 using Alta.Inventory;
 using Alta.Networking;
 using CustomDistributionAPI;
+using HarmonyLib;
 using MateriaLib;
 using MelonLoader;
 using SyncLib;
 using SyncLib.Items;
+using System.Diagnostics;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
+using static SpawnHelper;
 
 [assembly: MelonInfo(typeof(CGNiksCustomResources.Core), "CGNiksCustomResources", "1.0.0", "CGNik", null)]
 [assembly: MelonGame("Alta", "A Township Tale")]
@@ -18,6 +22,26 @@ using UnityEngine.Events;
 
 namespace CGNiksCustomResources
 {
+    public class SpawnPatch
+    {
+        static MethodBase TargetMethod()
+        {
+            return AccessTools.Method(
+                typeof(SpawnHelper),
+                "Spawn",
+                new Type[]
+                {
+                    typeof(NetworkPrefab),
+                    typeof(SpawnData),
+                    typeof(Chunk),
+                    typeof(Vector3),
+                    typeof(Quaternion),
+                    typeof(SpawnHelper.SpawningCallback)
+                }
+            );
+        }
+    }
+
     public class Core : MelonMod
     {
         public static Action PreSetUpGlassRecipes = () => { };
@@ -25,7 +49,9 @@ namespace CGNiksCustomResources
         public static Action PostSetUpGlassRecipes = () => { };
 
         public static Distribution glassMaterialDistribution;
-        public static PhysicalMaterial glassPhysicalMaterial;
+        public static PhysicalMaterial[] glassPhysicalMaterials = new PhysicalMaterial[11];
+        public static NetworkPrefab[] glassNetworkPrefabs = new NetworkPrefab[11];
+        public static Item[] glassItems = new Item[11];
 
         public override void OnInitializeMelon()
         {
@@ -33,30 +59,30 @@ namespace CGNiksCustomResources
             MateriaLib.Main.SetupMaterial += SetupMaterial;
             NetworkPrefabRegistry.RegisterPrefabs += NetworkPrefabRegistry_RegisterPrefabs;
             NetworkPrefabRegistry.OnItemsFinishedRegistering += NetworkPrefabRegistry_OnItemsFinishedRegistering;
-            CustomRecipesAPI.Core.SetUpRecipes += SetUpRecipes;
             SetUpGlassRecipes += SetUpBaseGlassRecipes;
         }
 
-        private static GameObject GetGameObjectFromAssetBundle(string embeddedPath, string objectName)
+        private static AssetBundle GetAssetBundle(string embeddedPath)
         {
             using (System.IO.Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(embeddedPath))
             {
-                AssetBundle assetBundle = AssetBundle.LoadFromStream(stream);
-
-                GameObject obj = (GameObject)assetBundle.LoadAsset(objectName);
-
-                return obj;
+                return AssetBundle.LoadFromStream(stream);
             }
+        }
+
+        private static GameObject GetGameObjectFromAssetBundle(AssetBundle assetBundle, string objectName)
+        {
+            return (GameObject)assetBundle.LoadAsset(objectName);
         }
 
         public static LibMaterial AddGlass(string name, int hash, MaterialConfig materialConfig, Vector4 color, bool addToDistribution, float baseValue = 1f, float noAttributeValue = 1f, AttributeCurveRange[] multipliers = null)
         {
-            if (glassPhysicalMaterial == null) {
+            if (glassPhysicalMaterials[0] == null) {
                 MelonLogger.Msg("Cannot add new Glass PhysicalMaterials until the base Glass PhysicalMaterial is set up.");
                 return null;
             }
 
-            LibMaterial libMaterial = new LibMaterial(name, hash, glassPhysicalMaterial);
+            LibMaterial libMaterial = new LibMaterial(name, hash, glassPhysicalMaterials[0]);
 
             LibMaterial.NewMaterials.Add(libMaterial);
 
@@ -99,11 +125,11 @@ namespace CGNiksCustomResources
             }
         }
 
-        private (NetworkPrefab, Item) RegisterPrefab(string objectName, string customPrefabId, bool isItem)
+        private (NetworkPrefab, Item) RegisterPrefab(AssetBundle assetBundle, string objectName, string customPrefabId, bool isItem)
         {
             GameObject obj = GetGameObjectFromAssetBundle(
-                embeddedPath: "CGNiksCustomResources.Resources.cgnikscustomresources",
-                objectName: objectName
+                assetBundle,
+                objectName
             );
             NetworkPrefab? prefab = this.RegisterCustomPrefab(
                 prefab: obj,
@@ -142,78 +168,116 @@ namespace CGNiksCustomResources
 
         private void NetworkPrefabRegistry_RegisterPrefabs()
         {
-            RegisterPrefab("Glass Square", "Glass Square", true);
+            AssetBundle assetBundle = GetAssetBundle("CGNiksCustomResources.Resources.cgnikscustomresources");
+
+            List<string> prefabsToRegister = [
+                "Glass Square",
+                "Copper Glass Square",
+                "Iron Glass Square",
+                "Gold Glass Square",
+                "Silver Glass Square",
+                "Mythril Glass Square",
+                "Red Iron Glass Square",
+                "White Gold Glass Square",
+                "Carsi Glass Square",
+                "Orchi Glass Square",
+                "Evinon Steel Glass Square"
+            ];
+
+            for (int i = 0; i < prefabsToRegister.Count; i++)
+            {
+                (NetworkPrefab prefab, Item item) = RegisterPrefab(assetBundle, "Glass Square", prefabsToRegister[i], true);
+                glassNetworkPrefabs[i] = prefab;
+                glassItems[i] = item;
+            }
         }
 
         private void NetworkPrefabRegistry_OnItemsFinishedRegistering()
         {
-            NetworkPrefab networkPrefab_glassSquare = FindCustomPrefab("Glass Square", "CGNiksCustomResources", "CGNik");
-            if (networkPrefab_glassSquare != null)
+            List<string> prefabsToEdit = [
+                "Glass Square",
+                "Copper Glass Square",
+                "Iron Glass Square",
+                "Gold Glass Square",
+                "Silver Glass Square",
+                "Mythril Glass Square",
+                "Red Iron Glass Square",
+                "White Gold Glass Square",
+                "Carsi Glass Square",
+                "Orchi Glass Square",
+                "Evinon Steel Glass Square"
+            ];
+
+            for (int i = 0; i < prefabsToEdit.Count; i++)
             {
-                NetworkEntity networkEntity_glassSquare = networkPrefab_glassSquare.Entity;
+                NetworkPrefab networkPrefab_glassSquare = FindCustomPrefab(prefabsToEdit[i], "CGNiksCustomResources", "CGNik");
+                if (networkPrefab_glassSquare != null)
+                {
+                    NetworkEntity networkEntity_glassSquare = networkPrefab_glassSquare.Entity;
 
-                // BreakOnImpact
-                BreakOnImpact breakOnImpact = networkPrefab_glassSquare.gameObject.AddComponent<BreakOnImpact>();
-                SetUpNetworkEntityBehaviour(breakOnImpact, networkEntity_glassSquare);
+                    // BreakOnImpact
+                    BreakOnImpact breakOnImpact = networkPrefab_glassSquare.gameObject.AddComponent<BreakOnImpact>();
+                    SetUpNetworkEntityBehaviour(breakOnImpact, networkEntity_glassSquare);
 
-                typeof(BreakOnImpact).GetField("breakVelocitySquared", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, 32f);
-                typeof(BreakOnImpact).GetField("hitVelocitySquared", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, 9f);
+                    typeof(BreakOnImpact).GetField("breakVelocitySquared", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, 32f);
+                    typeof(BreakOnImpact).GetField("hitVelocitySquared", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, 9f);
 
-                Type persistentCallType = typeof(UnityEventBase).Assembly.GetType("UnityEngine.Events.PersistentCall");
+                    Type persistentCallType = typeof(UnityEventBase).Assembly.GetType("UnityEngine.Events.PersistentCall");
 
-                typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
-                BreakOnImpact.TransformProxyEvent onServerBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
-                BreakOnImpact.TransformProxyHandler triggered = (BreakOnImpact.TransformProxyHandler)typeof(AltaEvent<TransformProxy, BreakOnImpact.TransformProxyHandler>).GetField("triggered", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(onServerBreak);
-                var persistentCallGroup = typeof(UnityEventBase).GetField("m_PersistentCalls", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(triggered);
-                var persistentCall = Activator.CreateInstance(persistentCallType, true);
-                persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall,
-                    [
-                        networkEntity_glassSquare,
+                    typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
+                    BreakOnImpact.TransformProxyEvent onServerBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onServerBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
+                    BreakOnImpact.TransformProxyHandler triggered = (BreakOnImpact.TransformProxyHandler)typeof(AltaEvent<TransformProxy, BreakOnImpact.TransformProxyHandler>).GetField("triggered", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(onServerBreak);
+                    var persistentCallGroup = typeof(UnityEventBase).GetField("m_PersistentCalls", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(triggered);
+                    var persistentCall = Activator.CreateInstance(persistentCallType, true);
+                    persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall,
+                        [
+                            networkEntity_glassSquare,
                         typeof(NetworkEntity),
                         "SceneDestroy"
-                    ]
-                );
-                persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall, PersistentListenerMode.Void);
-                persistentCallGroup.GetType().GetMethod("AddListener", [persistentCallType]).Invoke(persistentCallGroup, [persistentCall]);
-                typeof(UnityEventBase).GetMethod("RebuildPersistentCallsIfNeeded", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(triggered, null);
+                        ]
+                    );
+                    persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall, PersistentListenerMode.Void);
+                    persistentCallGroup.GetType().GetMethod("AddListener", [persistentCallType]).Invoke(persistentCallGroup, [persistentCall]);
+                    typeof(UnityEventBase).GetMethod("RebuildPersistentCallsIfNeeded", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(triggered, null);
 
-                typeof(BreakOnImpact).GetField("onClientBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
-                BreakOnImpact.TransformProxyEvent onClientBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onClientBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
-                BreakOnImpact.TransformProxyHandler triggered_client = (BreakOnImpact.TransformProxyHandler)typeof(AltaEvent<TransformProxy, BreakOnImpact.TransformProxyHandler>).GetField("triggered", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(onClientBreak);
-                var persistentCallGroup_client = typeof(UnityEventBase).GetField("m_PersistentCalls", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(triggered_client);
-                var persistentCall_client = Activator.CreateInstance(persistentCallType, true);
-                persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall_client,
-                    [
-                        Resources.FindObjectsOfTypeAll<SoundEffectSet>().Where(sound => sound.name == "Glass Break").First(),
+                    typeof(BreakOnImpact).GetField("onClientBreak", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(breakOnImpact, new BreakOnImpact.TransformProxyEvent());
+                    BreakOnImpact.TransformProxyEvent onClientBreak = (BreakOnImpact.TransformProxyEvent)typeof(BreakOnImpact).GetField("onClientBreak", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(breakOnImpact);
+                    BreakOnImpact.TransformProxyHandler triggered_client = (BreakOnImpact.TransformProxyHandler)typeof(AltaEvent<TransformProxy, BreakOnImpact.TransformProxyHandler>).GetField("triggered", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(onClientBreak);
+                    var persistentCallGroup_client = typeof(UnityEventBase).GetField("m_PersistentCalls", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(triggered_client);
+                    var persistentCall_client = Activator.CreateInstance(persistentCallType, true);
+                    persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall_client,
+                        [
+                            Resources.FindObjectsOfTypeAll<SoundEffectSet>().Where(sound => sound.name == "Glass Break").First(),
                         typeof(SoundEffectSet),
                         "PlayAtObject"
-                    ]
-                );
-                persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall_client, PersistentListenerMode.Object);
-                var arguments_client = persistentCallType.GetField("m_Arguments", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(persistentCall_client);
-                arguments_client.GetType().GetField("m_BoolArgument", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, true);
-                arguments_client.GetType().GetField("m_ObjectArgument", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, networkPrefab_glassSquare.gameObject.transform);
-                arguments_client.GetType().GetField("m_ObjectArgumentAssemblyTypeName", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, typeof(Transform).AssemblyQualifiedName);
-                persistentCallGroup_client.GetType().GetMethod("AddListener", [persistentCallType]).Invoke(persistentCallGroup_client, [persistentCall_client]);
-                typeof(UnityEventBase).GetMethod("RebuildPersistentCallsIfNeeded", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(triggered_client, null);
+                        ]
+                    );
+                    persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall_client, PersistentListenerMode.Object);
+                    var arguments_client = persistentCallType.GetField("m_Arguments", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(persistentCall_client);
+                    arguments_client.GetType().GetField("m_BoolArgument", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, true);
+                    arguments_client.GetType().GetField("m_ObjectArgument", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, networkPrefab_glassSquare.gameObject.transform);
+                    arguments_client.GetType().GetField("m_ObjectArgumentAssemblyTypeName", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arguments_client, typeof(Transform).AssemblyQualifiedName);
+                    persistentCallGroup_client.GetType().GetMethod("AddListener", [persistentCallType]).Invoke(persistentCallGroup_client, [persistentCall_client]);
+                    typeof(UnityEventBase).GetMethod("RebuildPersistentCallsIfNeeded", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(triggered_client, null);
 
-                // PhysicalMaterialPart
-                PhysicalMaterialPart physicalMaterialPart = networkPrefab_glassSquare.gameObject.AddComponent<PhysicalMaterialPart>();
-                SetUpNetworkEntityBehaviour(physicalMaterialPart, networkEntity_glassSquare);
+                    // PhysicalMaterialPart
+                    PhysicalMaterialPart physicalMaterialPart = networkPrefab_glassSquare.gameObject.AddComponent<PhysicalMaterialPart>();
+                    SetUpNetworkEntityBehaviour(physicalMaterialPart, networkEntity_glassSquare);
 
-                typeof(PhysicalMaterialPart).GetField("physicalMaterial", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassPhysicalMaterial);
-                typeof(PhysicalMaterialPart).GetField("materialChannel", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, PhysicalMaterialChannel.A);
+                    typeof(PhysicalMaterialPart).GetField("physicalMaterial", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassPhysicalMaterials[i]);
+                    typeof(PhysicalMaterialPart).GetField("materialChannel", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, PhysicalMaterialChannel.A);
 
-                Renderer[] renderers = networkPrefab_glassSquare.gameObject.GetComponentsInChildren<Renderer>().ToArray();
-                typeof(PhysicalMaterialPart).GetField("renderers", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, renderers);
-                
-                typeof(PhysicalMaterialPart).GetField("materialDistribution", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassMaterialDistribution);
+                    Renderer[] renderers = networkPrefab_glassSquare.gameObject.GetComponentsInChildren<Renderer>().ToArray();
+                    typeof(PhysicalMaterialPart).GetField("renderers", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, renderers);
 
-                // SmeltingRecipes
-                InvokeEach(PreSetUpGlassRecipes, nameof(PreSetUpGlassRecipes));
-                InvokeEach(SetUpGlassRecipes, nameof(SetUpGlassRecipes));
-                InvokeEach(PostSetUpGlassRecipes, nameof(PostSetUpGlassRecipes));
+                    typeof(PhysicalMaterialPart).GetField("materialDistribution", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassMaterialDistribution);
+                }
             }
+
+            // SmeltingRecipes
+            InvokeEach(PreSetUpGlassRecipes, nameof(PreSetUpGlassRecipes));
+            InvokeEach(SetUpGlassRecipes, nameof(SetUpGlassRecipes));
+            InvokeEach(PostSetUpGlassRecipes, nameof(PostSetUpGlassRecipes));
         }
 
         private void SetupMaterial()
@@ -221,8 +285,8 @@ namespace CGNiksCustomResources
             glassMaterialDistribution = CustomDistributionAPI.Core.CreateEmptyDistribution(61450, "Glass Material Distribution", 0f);
 
             LibMaterial glassLibMaterial = new LibMaterial("Glass", 61460);
-            glassPhysicalMaterial = glassLibMaterial.physicalMaterial;
-            glassLibMaterial.SetSourceMaterialHash(glassPhysicalMaterial.Hash);
+            glassPhysicalMaterials[0] = glassLibMaterial.physicalMaterial;
+            glassLibMaterial.SetSourceMaterialHash(glassPhysicalMaterials[0].Hash);
             LibMaterial.NewMaterials.Add(glassLibMaterial);
             glassLibMaterial.Configure(new MaterialConfig { });
             Material[] materials = Resources.FindObjectsOfTypeAll<Material>();
@@ -244,7 +308,7 @@ namespace CGNiksCustomResources
                 }
             );
 
-            AddGlass(
+            LibMaterial libMaterial_copperGlass = AddGlass(
                 "Copper Glass",
                 61461,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 1.2f, NailHealthMultiplier = 1.2f, WeightMultiplier = 1.2f },
@@ -266,8 +330,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[1] = libMaterial_copperGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_ironGlass = AddGlass(
                 "Iron Glass",
                 61462,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 1f, NailHealthMultiplier = 1f, WeightMultiplier = 1.1f },
@@ -290,8 +355,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[2] = libMaterial_ironGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_goldGlass = AddGlass(
                 "Gold Glass",
                 61463,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 1.5f, NailHealthMultiplier = 1.5f, WeightMultiplier = 1.5f },
@@ -314,8 +380,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[3] = libMaterial_goldGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_silverGlass = AddGlass(
                 "Silver Glass",
                 61464,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 1.1f, NailHealthMultiplier = 0.9f, WeightMultiplier = 1f },
@@ -338,8 +405,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[4] = libMaterial_silverGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_mythrilGlass = AddGlass(
                 "Mythril Glass",
                 61465,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 0.9f, NailHealthMultiplier = 0.9f, WeightMultiplier = 0.75f },
@@ -362,8 +430,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[5] = libMaterial_mythrilGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_redIronGlass = AddGlass(
                 "Red Iron Glass",
                 61466,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 0.8f, NailHealthMultiplier = 0.8f, WeightMultiplier = 1.1f },
@@ -386,8 +455,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[6] = libMaterial_redIronGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_whiteGoldGlass = AddGlass(
                 "White Gold Glass",
                 61467,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 1.4f, NailHealthMultiplier = 1.4f, WeightMultiplier = 0.9f },
@@ -410,8 +480,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[7] = libMaterial_whiteGoldGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_carsiGlass = AddGlass(
                 "Carsi Glass",
                 61468,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 1.6f, NailHealthMultiplier = 1.6f, WeightMultiplier = 0.8f },
@@ -434,8 +505,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[8] = libMaterial_carsiGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_orchiGlass = AddGlass(
                 "Orchi Glass",
                 61469,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 1.8f, NailHealthMultiplier = 1.8f, WeightMultiplier = 0.7f },
@@ -458,8 +530,9 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            glassPhysicalMaterials[9] = libMaterial_orchiGlass.physicalMaterial;
 
-            AddGlass(
+            LibMaterial libMaterial_evinonSteelGlass = AddGlass(
                 "Evinon Steel Glass",
                 61470,
                 new MaterialConfig { MaxCraftingDamageMultiplier = 2f, NailHealthMultiplier = 2f, WeightMultiplier = 0.6f },
@@ -482,13 +555,7 @@ namespace CGNiksCustomResources
                     )
                 }
             );
-        }
-
-        private void SetUpRecipes()
-        {
-            Item sandstoneStone = Item.All.Where(item => item.Hash == 19822u).First();
-
-            CustomRecipesAPI.Core.itemsToAddToSmelter.Add(sandstoneStone);
+            glassPhysicalMaterials[10] = libMaterial_evinonSteelGlass.physicalMaterial;
         }
 
         private void SetUpBaseGlassRecipes()
@@ -498,7 +565,6 @@ namespace CGNiksCustomResources
             SmelterUpgrades smelterUpgrades_gem2 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 28650u).First();
             SmelterUpgrades smelterUpgrades_gem3 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 33428u).First();
             Item sandstoneStone = Item.All.Where(item => item.Hash == 19822u).First();
-            Item glassSquare = FindCustomItem("Glass Square", "CGNiksCustomResources", "CGNik");
 
             CustomRecipesAPI.Core.itemsToAddToSmelter.Add(sandstoneStone);
             CustomRecipesAPI.Core.AddItemsToFilters();
@@ -517,7 +583,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[0],
                         1
                     )
                 },
@@ -533,7 +599,7 @@ namespace CGNiksCustomResources
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
                         sandstoneStone,
-                        1
+                        3
                     ),
                     CustomRecipesAPI.Core.CreateItemCount(
                         CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.CopperIngot],
@@ -543,8 +609,8 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
-                        1
+                        glassItems[1],
+                        3
                     )
                 },
                 smelterUpgrades_default,
@@ -559,7 +625,7 @@ namespace CGNiksCustomResources
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
                         sandstoneStone,
-                        1
+                        3
                     ),
                     CustomRecipesAPI.Core.CreateItemCount(
                         CustomRecipesAPI.Core.VanillaOreAndIngotItems[(int)CustomRecipesAPI.Core.VanillaOreAndIngotIndexers.IronIngot],
@@ -569,8 +635,8 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
-                        1
+                        glassItems[2],
+                        3
                     )
                 },
                 smelterUpgrades_default,
@@ -595,7 +661,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[3],
                         3
                     )
                 },
@@ -621,7 +687,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[4],
                         3
                     )
                 },
@@ -647,7 +713,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[5],
                         3
                     )
                 },
@@ -673,7 +739,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[6],
                         3
                     )
                 },
@@ -699,7 +765,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[7],
                         3
                     )
                 },
@@ -725,7 +791,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[8],
                         3
                     )
                 },
@@ -751,7 +817,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[9],
                         3
                     )
                 },
@@ -777,7 +843,7 @@ namespace CGNiksCustomResources
                 new ItemCount[]
                 {
                     CustomRecipesAPI.Core.CreateItemCount(
-                        glassSquare,
+                        glassItems[10],
                         3
                     )
                 },
