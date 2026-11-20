@@ -125,12 +125,16 @@ namespace CGNiksCustomResources
             }
         }
 
-        private (NetworkPrefab, Item) RegisterPrefab(AssetBundle assetBundle, string objectName, string customPrefabId, bool isItem)
+        private (NetworkPrefab, Item) RegisterPrefab(AssetBundle assetBundle, string objectName, string customPrefabId, bool isItem, string newGameObjectName = null)
         {
-            GameObject obj = GetGameObjectFromAssetBundle(
+            GameObject obj = GameObject.Instantiate(GetGameObjectFromAssetBundle(
                 assetBundle,
                 objectName
-            );
+            ));
+            if (newGameObjectName != null)
+            {
+                obj.name = newGameObjectName;
+            }
             NetworkPrefab? prefab = this.RegisterCustomPrefab(
                 prefab: obj,
                 CustomPrefabId: customPrefabId
@@ -186,7 +190,7 @@ namespace CGNiksCustomResources
 
             for (int i = 0; i < prefabsToRegister.Count; i++)
             {
-                (NetworkPrefab prefab, Item item) = RegisterPrefab(assetBundle, "Glass Square", prefabsToRegister[i], true);
+                (NetworkPrefab prefab, Item item) = RegisterPrefab(assetBundle, "Glass Square", prefabsToRegister[i], true, prefabsToRegister[i]);
                 glassNetworkPrefabs[i] = prefab;
                 glassItems[i] = item;
             }
