@@ -125,12 +125,12 @@ namespace CGNiksCustomResources
             }
         }
 
-        private (NetworkPrefab, Item) RegisterPrefab(AssetBundle assetBundle, string objectName, string customPrefabId, bool isItem, string newGameObjectName = null)
+        private (NetworkPrefab, Item) RegisterPrefab(AssetBundle assetBundle, string objectName, string customPrefabId, bool isItem)
         {
-            GameObject obj = GameObject.Instantiate(GetGameObjectFromAssetBundle(
+            GameObject obj = GetGameObjectFromAssetBundle(
                 assetBundle,
                 objectName
-            ));
+            );
             NetworkPrefab? prefab = this.RegisterCustomPrefab(
                 prefab: obj,
                 CustomPrefabId: customPrefabId
@@ -186,7 +186,7 @@ namespace CGNiksCustomResources
 
             for (int i = 0; i < prefabsToRegister.Count; i++)
             {
-                (NetworkPrefab prefab, Item item) = RegisterPrefab(assetBundle, "Glass Square", prefabsToRegister[i], true);
+                (NetworkPrefab prefab, Item item) = RegisterPrefab(assetBundle, prefabsToRegister[i], prefabsToRegister[i], true);
                 glassNetworkPrefabs[i] = prefab;
                 glassItems[i] = item;
             }
@@ -215,8 +215,6 @@ namespace CGNiksCustomResources
                 {
                     NetworkEntity networkEntity_glassSquare = networkPrefab_glassSquare.Entity;
 
-                    networkPrefab_glassSquare.gameObject.name = prefabsToEdit[i];
-
                     // BreakOnImpact
                     BreakOnImpact breakOnImpact = networkPrefab_glassSquare.gameObject.AddComponent<BreakOnImpact>();
                     SetUpNetworkEntityBehaviour(breakOnImpact, networkEntity_glassSquare);
@@ -234,8 +232,8 @@ namespace CGNiksCustomResources
                     persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall,
                         [
                             networkEntity_glassSquare,
-                        typeof(NetworkEntity),
-                        "SceneDestroy"
+                            typeof(NetworkEntity),
+                            "SceneDestroy"
                         ]
                     );
                     persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall, PersistentListenerMode.Void);
@@ -250,8 +248,8 @@ namespace CGNiksCustomResources
                     persistentCallType.GetMethod("RegisterPersistentListener", BindingFlags.Instance | BindingFlags.Public).Invoke(persistentCall_client,
                         [
                             Resources.FindObjectsOfTypeAll<SoundEffectSet>().Where(sound => sound.name == "Glass Break").First(),
-                        typeof(SoundEffectSet),
-                        "PlayAtObject"
+                            typeof(SoundEffectSet),
+                            "PlayAtObject"
                         ]
                     );
                     persistentCallType.GetField("m_Mode", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(persistentCall_client, PersistentListenerMode.Object);
@@ -271,8 +269,6 @@ namespace CGNiksCustomResources
 
                     Renderer[] renderers = networkPrefab_glassSquare.gameObject.GetComponentsInChildren<Renderer>().ToArray();
                     typeof(PhysicalMaterialPart).GetField("renderers", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, renderers);
-
-                    typeof(PhysicalMaterialPart).GetField("materialDistribution", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, glassMaterialDistribution);
                 }
             }
 
@@ -313,7 +309,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_copperGlass = AddGlass(
                 "Copper Glass",
                 61461,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 1.2f, NailHealthMultiplier = 1.2f, WeightMultiplier = 1.2f },
+                new MaterialConfig { NailHealthMultiplier = 0.8f, MaxCraftingDamageMultiplier = 0.8f, WeightMultiplier = 0.85f },
                 new Vector4(0.7f, 0.45f, 0.25f, 0.15f),
                 true,
                 0.75f,
@@ -337,7 +333,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_ironGlass = AddGlass(
                 "Iron Glass",
                 61462,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 1f, NailHealthMultiplier = 1f, WeightMultiplier = 1.1f },
+                new MaterialConfig { MaxCraftingDamageMultiplier = 1f, NailHealthMultiplier = 1f, WeightMultiplier = 1f },
                 new Vector4(0.475f, 0.45f, 0.45f, 0.15f),
                 true,
                 0.5f,
@@ -362,7 +358,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_goldGlass = AddGlass(
                 "Gold Glass",
                 61463,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 1.5f, NailHealthMultiplier = 1.5f, WeightMultiplier = 1.5f },
+                new MaterialConfig { NailHealthMultiplier = 0.8f, MaxCraftingDamageMultiplier = 0.7f, WeightMultiplier = 3f },
                 new Vector4(0.775f, 0.65f, 0.135f, 0.15f),
                 true,
                 0.5f,
@@ -387,7 +383,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_silverGlass = AddGlass(
                 "Silver Glass",
                 61464,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 1.1f, NailHealthMultiplier = 0.9f, WeightMultiplier = 1f },
+                new MaterialConfig { NailHealthMultiplier = 3f, MaxCraftingDamageMultiplier = 0.85f, WeightMultiplier = 1.5f },
                 new Vector4(0.55f, 0.65f, 0.85f, 0.15f),
                 true,
                 0.5f,
@@ -412,7 +408,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_mythrilGlass = AddGlass(
                 "Mythril Glass",
                 61465,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 0.9f, NailHealthMultiplier = 0.9f, WeightMultiplier = 0.75f },
+                new MaterialConfig { NailHealthMultiplier = 4f, MaxCraftingDamageMultiplier = 1.4f, WeightMultiplier = 0.75f },
                 new Vector4(0.2f, 0.4f, 0.55f, 0.15f),
                 true,
                 0.3f,
@@ -437,7 +433,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_redIronGlass = AddGlass(
                 "Red Iron Glass",
                 61466,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 0.8f, NailHealthMultiplier = 0.8f, WeightMultiplier = 1.1f },
+                new MaterialConfig { NailHealthMultiplier = 1.5f, MaxCraftingDamageMultiplier = 0.9f, WeightMultiplier = 1.2f },
                 new Vector4(0.625f, 0.225f, 0.225f, 0.15f),
                 true,
                 0.5f,
@@ -462,7 +458,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_whiteGoldGlass = AddGlass(
                 "White Gold Glass",
                 61467,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 1.4f, NailHealthMultiplier = 1.4f, WeightMultiplier = 0.9f },
+                new MaterialConfig { NailHealthMultiplier = 1.5f, MaxCraftingDamageMultiplier = 0.65f, WeightMultiplier = 1.6f },
                 new Vector4(0.9f, 0.85f, 0.625f, 0.15f),
                 true,
                 0.5f,
@@ -487,7 +483,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_carsiGlass = AddGlass(
                 "Carsi Glass",
                 61468,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 1.6f, NailHealthMultiplier = 1.6f, WeightMultiplier = 0.8f },
+                new MaterialConfig { NailHealthMultiplier = 2.5f, MaxCraftingDamageMultiplier = 1f, WeightMultiplier = 1.25f },
                 new Vector4(0.7f, 0.625f, 0.625f, 0.15f),
                 true,
                 0.3f,
@@ -512,7 +508,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_orchiGlass = AddGlass(
                 "Orchi Glass",
                 61469,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 1.8f, NailHealthMultiplier = 1.8f, WeightMultiplier = 0.7f },
+                new MaterialConfig { NailHealthMultiplier = 1.25f, MaxCraftingDamageMultiplier = 1.5f, WeightMultiplier = 1.75f },
                 new Vector4(0.45f, 0.65f, 0.225f, 0.15f),
                 true,
                 0.4f,
@@ -537,7 +533,7 @@ namespace CGNiksCustomResources
             LibMaterial libMaterial_evinonSteelGlass = AddGlass(
                 "Evinon Steel Glass",
                 61470,
-                new MaterialConfig { MaxCraftingDamageMultiplier = 2f, NailHealthMultiplier = 2f, WeightMultiplier = 0.6f },
+                new MaterialConfig { NailHealthMultiplier = 5f, MaxCraftingDamageMultiplier = 1.5f, WeightMultiplier = 3f },
                 new Vector4(0.35f, 0.275f, 0.525f, 0.15f),
                 true,
                 0.2f,
