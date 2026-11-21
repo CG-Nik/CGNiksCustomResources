@@ -194,7 +194,7 @@ namespace CGNiksCustomResources
         public static PhysicalMaterial[] glassPhysicalMaterials = new PhysicalMaterial[11];
         public static NetworkPrefab[] glassNetworkPrefabs = new NetworkPrefab[11];
         public static Item[] glassItems = new Item[11];
-        public static NetworkPrefab glassSheetNetworkPrefabs;
+        public static NetworkPrefab glassSheetNetworkPrefab;
         public static Item glassSheetItem;
 
         public override void OnInitializeMelon()
@@ -325,16 +325,15 @@ namespace CGNiksCustomResources
                 "White Gold Annealed Glass",
                 "Carsi Annealed Glass",
                 "Orchi Annealed Glass",
-                "Evinon Steel Annealed Glass",
-                "Glass Sheet"
+                "Evinon Steel Annealed Glass"
             ];
 
             for (int i = 0; i < prefabsToRegister.Count; i++)
             {
-                (NetworkPrefab prefab, Item item) = RegisterPrefab(assetBundle, prefabsToRegister[i], prefabsToRegister[i], true);
-                glassNetworkPrefabs[i] = prefab;
-                glassItems[i] = item;
+                (glassNetworkPrefabs[i], glassItems[i]) = RegisterPrefab(assetBundle, prefabsToRegister[i], prefabsToRegister[i], true);
             }
+
+            (glassSheetNetworkPrefab, glassSheetItem) = RegisterPrefab(assetBundle, "Glass Sheet", "Glass Sheet", true);
         }
 
         private void NetworkPrefabRegistry_OnItemsFinishedRegistering()
