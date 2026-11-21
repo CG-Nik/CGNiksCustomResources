@@ -111,6 +111,9 @@
 		<Reference Include="AltaSocketsNETFramework">
 			<HintPath>$(GamePath)/A Township Tale_Data\Managed\AltaSocketsNETFramework.dll</HintPath>
 		</Reference>
+		<Reference Include="Ambrosia">
+		  <HintPath>D:\Games\A Township Tale Client\A Township Tale\Modpacks\DEV\Ambrosia.dll</HintPath>
+		</Reference>
 		<Reference Include="AssistantCoreSDKRuntime">
 			<HintPath>$(GamePath)/A Township Tale_Data\Managed\AssistantCoreSDKRuntime.dll</HintPath>
 		</Reference>

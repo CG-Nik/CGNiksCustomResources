@@ -2,6 +2,7 @@
 using Alta.Blacksmithing;
 using Alta.Caves;
 using Alta.Chunks;
+using Alta.Crafting;
 using Alta.Inventory;
 using Alta.Networking;
 using CustomDistributionAPI;
@@ -19,9 +20,150 @@ using static SpawnHelper;
 [assembly: MelonInfo(typeof(CGNiksCustomResources.Core), "CGNiksCustomResources", "1.0.0", "CGNik", null)]
 [assembly: MelonGame("Alta", "A Township Tale")]
 [assembly: MelonPriority(-100)]
+[assembly: MelonOptionalDependencies(["Ambrosia"])]
 
 namespace CGNiksCustomResources
 {
+    using Ambrosia;
+    internal class AmbrosiaCrossmod
+    {
+        internal static void AddAmbrosiaRecipes()
+        {
+            const uint sandstoneStoneHash = 55930u;
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Glass Square Decraft Recipe",
+                61201,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[0].Hash, 1)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Copper Glass Square Decraft Recipe",
+                61202,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[1].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(32850u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Iron Glass Square Decraft Recipe",
+                61203,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[2].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(23012u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Gold Glass Square Decraft Recipe",
+                61204,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[3].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(30092u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Silver Glass Square Decraft Recipe",
+                61205,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[4].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(23528u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Mythril Glass Square Decraft Recipe",
+                61206,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[5].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(24774u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Red Iron Glass Square Decraft Recipe",
+                61207,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[6].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(31034u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "White Gold Glass Square Decraft Recipe",
+                61208,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[7].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(13158u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Carsi Glass Square Decraft Recipe",
+                61209,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[8].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(60868u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Orchi Glass Square Decraft Recipe",
+                61210,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[9].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(16464u, 1)
+                ]
+            );
+
+            Ambrosia.AmbrosiaRecipe.Create(
+                "Evinon Steel Glass Square Decraft Recipe",
+                61211,
+                [
+                    new HashCount(Core.glassNetworkPrefabs[10].Hash, 3)
+                ],
+                [
+                    new HashCount(sandstoneStoneHash, 3),
+                    new HashCount(32198u, 1)
+                ]
+            );
+        }
+    }
+
     public class SpawnPatch
     {
         static MethodBase TargetMethod()
@@ -269,6 +411,25 @@ namespace CGNiksCustomResources
 
                     Renderer[] renderers = networkPrefab_glassSquare.gameObject.GetComponentsInChildren<Renderer>().ToArray();
                     typeof(PhysicalMaterialPart).GetField("renderers", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(physicalMaterialPart, renderers);
+
+                    // PickupDecay
+                    PickupDecay pickupDecay = networkPrefab_glassSquare.gameObject.AddComponent<PickupDecay>();
+                    SetUpNetworkEntityBehaviour(pickupDecay, networkEntity_glassSquare);
+
+                    typeof(BasicDecay).GetField("settings", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(pickupDecay,
+                        Resources.FindObjectsOfTypeAll<PickupDecaySettings>().Where(settings => settings.name == "Crafted Resource").First()
+                    );
+
+                    // GenericCraftingComponent
+                    /*
+                    GenericCraftingComponent genericCraftingComponent = networkPrefab_glassSquare.gameObject.AddComponent<GenericCraftingComponent>();
+                    SetUpNetworkEntityBehaviour(genericCraftingComponent, networkEntity_glassSquare);
+
+                    typeof(GenericCraftingComponent).GetField("part", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(genericCraftingComponent, physicalMaterialPart);
+                    typeof(GenericCraftingComponent).GetField("pickup", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(genericCraftingComponent, networkPrefab_glassSquare.gameObject.GetComponent<Pickup>());
+                    typeof(GenericCraftingComponent).GetMethod("CalculateCentrePointOffset", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(genericCraftingComponent, null);
+                    typeof(GenericCraftingComponent).GetField("cachedTransform", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(genericCraftingComponent, networkPrefab_glassSquare.gameObject.transform);
+                    */
                 }
             }
 
@@ -276,6 +437,12 @@ namespace CGNiksCustomResources
             InvokeEach(PreSetUpGlassRecipes, nameof(PreSetUpGlassRecipes));
             InvokeEach(SetUpGlassRecipes, nameof(SetUpGlassRecipes));
             InvokeEach(PostSetUpGlassRecipes, nameof(PostSetUpGlassRecipes));
+
+            // AmbrosiaRecipes
+            if (MelonBase.FindMelon("Ambrosia", "CGNik") != null)
+            {
+                AmbrosiaCrossmod.AddAmbrosiaRecipes();
+            }
         }
 
         private void SetupMaterial()
