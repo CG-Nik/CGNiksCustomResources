@@ -24,6 +24,7 @@ using static SpawnHelper;
 
 namespace CGNiksCustomResources
 {
+    using Alta.Api.DataTransferModels.Extensions;
     using Ambrosia;
     internal class AmbrosiaCrossmod
     {
@@ -191,6 +192,7 @@ namespace CGNiksCustomResources
         public static Action PostSetUpGlassRecipes = () => { };
 
         public static Distribution glassMaterialDistribution;
+        public static ItemSet glassItemSet;
         public static PhysicalMaterial[] glassPhysicalMaterials = new PhysicalMaterial[11];
         public static NetworkPrefab[] glassNetworkPrefabs = new NetworkPrefab[11];
         public static Item[] glassItems = new Item[11];
@@ -501,6 +503,16 @@ namespace CGNiksCustomResources
                 typeof(GenericCraftingComponent).GetField("pickup", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(genericCraftingComponent, networkPrefab_glassSheet.gameObject.GetComponent<Pickup>());
                 typeof(GenericCraftingComponent).GetMethod("CalculateCentrePointOffset", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(genericCraftingComponent, null);
                 typeof(GenericCraftingComponent).GetField("cachedTransform", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(genericCraftingComponent, networkPrefab_glassSheet.gameObject.transform);
+            }
+
+            glassItemSet = CustomRecipesAPI.Core.CreateItemSet("All Annealed Glass", glassItems.ToList());
+
+            float[] durations = [3f, 3f, 3f, 3f, 3f, 3f, 4f, 6f, 7f, 3f, 8f];
+
+            for (int i = 0; i < 11; i++)
+            {
+                Ingot ingot = CustomRecipesAPI.Core.CreateIngot(glassItems[i] + " Ingot", durations[i], glassPhysicalMaterials[i]);
+                CustomRecipesAPI.Core.AddItemComponent(glassItems[i], ingot);
             }
 
             // SmeltingRecipes
@@ -1085,6 +1097,10 @@ namespace CGNiksCustomResources
                 smelterUpgrades_gem3,
                 true
             );
+
+            AssetBundle assetBundle = GetAssetBundle("CGNiksCustomResources.Resources.!cgnikscustomresources");
+            MouldDefinition mouldDefinition = assetBundle.LoadAsset<MouldDefinition>("Glass Sheet Mould");
+            CustomRecipesAPI.Core.SetUpMould(glassSheetItem, mouldDefinition, true, false, false, null, null, glassItemSet);
         }
     }
 }

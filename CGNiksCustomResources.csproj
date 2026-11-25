@@ -13,6 +13,9 @@
 		<LangVersion>latest</LangVersion>
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>
+	<ItemGroup>
+	  <None Remove="Resources\!cgnikscustomresources" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<Reference Include="Accessibility">
@@ -686,6 +689,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <EmbeddedResource Include="Resources\!cgnikscustomresources" />
 	  <EmbeddedResource Include="Resources\cgnikscustomresources" />
 	</ItemGroup>
 	
