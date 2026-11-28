@@ -11,7 +11,6 @@ using MateriaLib;
 using MelonLoader;
 using SyncLib;
 using SyncLib.Items;
-using System.Diagnostics;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
@@ -23,7 +22,15 @@ using UnityEngine.Events;
 
 namespace CGNiksCustomResources
 {
+    using Alta.Loot;
+    using Alta.Pages;
     using Ambrosia;
+    using Autodesk.Fbx;
+    using UnityEngine.TextCore;
+    using static AltaMenuItemBase.Assets.Create.Township.Generation;
+    using static AltaMenuItemBase.Township.Features;
+    using Glyph = Alta.Pages.Glyph;
+
     internal class AmbrosiaCrossmod
     {
         internal static void AddAmbrosiaRecipes()
@@ -189,6 +196,9 @@ namespace CGNiksCustomResources
         public static Action SetUpGlassRecipes = () => { };
         public static Action PostSetUpGlassRecipes = () => { };
 
+        private static AssetBundle assetBundle_workshop;
+        private static AssetBundle assetBundle_exportedProject;
+
         public static Distribution glassMaterialDistribution;
         public static ItemSet glassItemSet;
         public static PhysicalMaterial[] glassPhysicalMaterials = new PhysicalMaterial[11];
@@ -200,6 +210,10 @@ namespace CGNiksCustomResources
         public override void OnInitializeMelon()
         {
             MelonLogger.Msg("Initialized.");
+
+            assetBundle_workshop = GetAssetBundle("CGNiksCustomResources.Resources.cgnikscustomresources");
+            assetBundle_exportedProject = GetAssetBundle("CGNiksCustomResources.Resources.!cgnikscustomresources");
+
             MateriaLib.Main.SetupMaterial += SetupMaterial;
             NetworkPrefabRegistry.RegisterPrefabs += NetworkPrefabRegistry_RegisterPrefabs;
             NetworkPrefabRegistry.OnItemsFinishedRegistering += NetworkPrefabRegistry_OnItemsFinishedRegistering;
@@ -310,10 +324,15 @@ namespace CGNiksCustomResources
             fieldInfo.SetValue(networkEntity, behaviours.ToArray());
         }
 
+        public static void RegisterGlyph(Glyph glyph)
+        {
+            Glyph.CheckItems();
+            Dictionary<uint, Glyph> items = (Dictionary<uint, Glyph>)typeof(HashedGeneralValue<Glyph>).GetField("items", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            items.Add(glyph.Hash, glyph);
+        }
+
         private void NetworkPrefabRegistry_RegisterPrefabs()
         {
-            AssetBundle assetBundle = GetAssetBundle("CGNiksCustomResources.Resources.cgnikscustomresources");
-
             List<string> prefabsToRegister = [
                 "Annealed Glass",
                 "Copper Annealed Glass",
@@ -330,10 +349,10 @@ namespace CGNiksCustomResources
 
             for (int i = 0; i < prefabsToRegister.Count; i++)
             {
-                (glassNetworkPrefabs[i], glassItems[i]) = RegisterPrefab(assetBundle, prefabsToRegister[i], prefabsToRegister[i], true);
+                (glassNetworkPrefabs[i], glassItems[i]) = RegisterPrefab(assetBundle_workshop, prefabsToRegister[i], prefabsToRegister[i], true);
             }
 
-            (glassSheetNetworkPrefab, glassSheetItem) = RegisterPrefab(assetBundle, "Glass Sheet", "Glass Sheet", true);
+            (glassSheetNetworkPrefab, glassSheetItem) = RegisterPrefab(assetBundle_workshop, "Glass Sheet", "Glass Sheet", true);
         }
 
         private void NetworkPrefabRegistry_OnItemsFinishedRegistering()
@@ -354,7 +373,7 @@ namespace CGNiksCustomResources
 
             for (int i = 0; i < prefabsToEdit.Count; i++)
             {
-                NetworkPrefab networkPrefab_annealedGlass = FindCustomPrefab(prefabsToEdit[i], "CGNiksCustomResources", "CGNik");
+                NetworkPrefab networkPrefab_annealedGlass = glassNetworkPrefabs[i];
                 if (networkPrefab_annealedGlass != null)
                 {
                     NetworkEntity networkEntity_annealedGlass = networkPrefab_annealedGlass.Entity;
@@ -424,9 +443,24 @@ namespace CGNiksCustomResources
                 }
             }
 
-            NetworkPrefab networkPrefab_glassSheet = FindCustomPrefab("Glass Sheet", "CGNiksCustomResources", "CGNik");
+            NetworkPrefab networkPrefab_glassSheet = glassSheetNetworkPrefab;
             if (networkPrefab_glassSheet != null)
             {
+                Glyph glyph = ScriptableObject.CreateInstance<Glyph>();
+                typeof(HashedGeneralValue<Glyph>).GetField("hash", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(glyph, 61801);
+                Sprite sprite = Sprite.Create(
+                    assetBundle_workshop.LoadAsset<Texture2D>("Glyph_GlassSheet"),
+                    new Rect(new Vector2(0f, 0f), new Vector2(512f, 512f)),
+                    new Vector2(0.5f, 0.5f),
+                    100f
+                );
+                typeof(Glyph).GetField("sprite", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(glyph, sprite);
+                typeof(Item).GetField("glyph", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(glassSheetItem, glyph);
+
+                LootTable lootTable = Resources.Load<LootTable>("items/loot tables/[Global]");
+                LootTable.RarityList rarityList = CustomDistributionAPI.Core.GetRarityListFromLootTable(lootTable, Resources.Load<Rarity>("items/rarities/2. Uncommon"));
+                CustomDistributionAPI.Core.AddToRarityList(rarityList, glassSheetItem, 1, 3);
+
                 NetworkEntity networkEntity_glassSheet = networkPrefab_glassSheet.Entity;
 
                 // BreakOnImpact
@@ -1116,8 +1150,7 @@ namespace CGNiksCustomResources
                 true
             );
 
-            AssetBundle assetBundle = GetAssetBundle("CGNiksCustomResources.Resources.!cgnikscustomresources");
-            MouldDefinition mouldDefinition = assetBundle.LoadAsset<MouldDefinition>("Glass Sheet Mould");
+            MouldDefinition mouldDefinition = assetBundle_exportedProject.LoadAsset<MouldDefinition>("Glass Sheet Mould");
             CustomRecipesAPI.Core.SetUpMould(glassSheetItem, mouldDefinition, true, false, false, null, null, glassItemSet);
         }
     }
