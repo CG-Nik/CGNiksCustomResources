@@ -15,7 +15,6 @@ using System.Diagnostics;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
-using static SpawnHelper;
 
 [assembly: MelonInfo(typeof(CGNiksCustomResources.Core), "CGNiksCustomResources", "1.0.0", "CGNik", null)]
 [assembly: MelonGame("Alta", "A Township Tale")]
@@ -24,7 +23,6 @@ using static SpawnHelper;
 
 namespace CGNiksCustomResources
 {
-    using Alta.Api.DataTransferModels.Extensions;
     using Ambrosia;
     internal class AmbrosiaCrossmod
     {
@@ -507,6 +505,10 @@ namespace CGNiksCustomResources
 
             glassItemSet = CustomRecipesAPI.Core.CreateItemSet("All Annealed Glass", glassItems.ToList());
 
+            Material[] materials = Resources.FindObjectsOfTypeAll<Material>();
+            Material glassMaterial = Array.Find(materials, u => u.name == "Glass");
+            CustomRecipesAPI.Core.itemSetCustomMaterials[glassItemSet] = glassMaterial;
+
             float[] durations = [3f, 3f, 3f, 3f, 3f, 3f, 4f, 6f, 7f, 3f, 8f];
 
             for (int i = 0; i < 11; i++)
@@ -529,6 +531,11 @@ namespace CGNiksCustomResources
 
         private void SetupMaterial()
         {
+            SmelterUpgrades smelterUpgrades_default = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 35404u).First();
+            SmelterUpgrades smelterUpgrades_gem1 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 23872u).First();
+            SmelterUpgrades smelterUpgrades_gem2 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 28650u).First();
+            SmelterUpgrades smelterUpgrades_gem3 = SmelterUpgrades.All.Where(upgrade => upgrade.Hash == 33428u).First();
+
             glassMaterialDistribution = CustomDistributionAPI.Core.CreateEmptyDistribution(61450, "Glass Material Distribution", 0f);
 
             LibMaterial glassLibMaterial = new LibMaterial("Glass", 61460);
@@ -554,6 +561,7 @@ namespace CGNiksCustomResources
                     )
                 }
             );
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(glassLibMaterial.physicalMaterial, smelterUpgrades_default, true);
 
             LibMaterial libMaterial_copperGlass = AddGlass(
                 "Copper Glass",
@@ -578,6 +586,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[1] = libMaterial_copperGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_copperGlass.physicalMaterial, smelterUpgrades_default, true);
 
             LibMaterial libMaterial_ironGlass = AddGlass(
                 "Iron Glass",
@@ -603,6 +612,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[2] = libMaterial_ironGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_ironGlass.physicalMaterial, smelterUpgrades_default, true);
 
             LibMaterial libMaterial_goldGlass = AddGlass(
                 "Gold Glass",
@@ -628,6 +638,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[3] = libMaterial_goldGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_goldGlass.physicalMaterial, smelterUpgrades_default, true);
 
             LibMaterial libMaterial_silverGlass = AddGlass(
                 "Silver Glass",
@@ -653,6 +664,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[4] = libMaterial_silverGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_silverGlass.physicalMaterial, smelterUpgrades_gem1, true);
 
             LibMaterial libMaterial_mythrilGlass = AddGlass(
                 "Mythril Glass",
@@ -678,6 +690,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[5] = libMaterial_mythrilGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_mythrilGlass.physicalMaterial, smelterUpgrades_gem2, true);
 
             LibMaterial libMaterial_redIronGlass = AddGlass(
                 "Red Iron Glass",
@@ -703,6 +716,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[6] = libMaterial_redIronGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_redIronGlass.physicalMaterial, smelterUpgrades_gem1, true);
 
             LibMaterial libMaterial_whiteGoldGlass = AddGlass(
                 "White Gold Glass",
@@ -728,6 +742,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[7] = libMaterial_whiteGoldGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_whiteGoldGlass.physicalMaterial, smelterUpgrades_gem2, true);
 
             LibMaterial libMaterial_carsiGlass = AddGlass(
                 "Carsi Glass",
@@ -753,6 +768,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[8] = libMaterial_carsiGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_carsiGlass.physicalMaterial, smelterUpgrades_gem2, true);
 
             LibMaterial libMaterial_orchiGlass = AddGlass(
                 "Orchi Glass",
@@ -778,6 +794,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[9] = libMaterial_orchiGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_orchiGlass.physicalMaterial, smelterUpgrades_gem3, true);
 
             LibMaterial libMaterial_evinonSteelGlass = AddGlass(
                 "Evinon Steel Glass",
@@ -803,6 +820,7 @@ namespace CGNiksCustomResources
                 }
             );
             glassPhysicalMaterials[10] = libMaterial_evinonSteelGlass.physicalMaterial;
+            CustomRecipesAPI.Core.AddPhysicalMaterialToSmelterUpgrades(libMaterial_evinonSteelGlass.physicalMaterial, smelterUpgrades_gem3, true);
         }
 
         private void SetUpBaseGlassRecipes()
