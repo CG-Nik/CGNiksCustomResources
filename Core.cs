@@ -14,6 +14,8 @@ using SyncLib.Items;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
+using Alta.Loot;
+using Glyph = Alta.Pages.Glyph;
 
 [assembly: MelonInfo(typeof(CGNiksCustomResources.Core), "CGNiksCustomResources", "1.0.0", "CGNik", null)]
 [assembly: MelonGame("Alta", "A Township Tale")]
@@ -22,14 +24,7 @@ using UnityEngine.Events;
 
 namespace CGNiksCustomResources
 {
-    using Alta.Loot;
-    using Alta.Pages;
     using Ambrosia;
-    using Autodesk.Fbx;
-    using UnityEngine.TextCore;
-    using static AltaMenuItemBase.Assets.Create.Township.Generation;
-    using static AltaMenuItemBase.Township.Features;
-    using Glyph = Alta.Pages.Glyph;
 
     internal class AmbrosiaCrossmod
     {
@@ -440,6 +435,9 @@ namespace CGNiksCustomResources
                     typeof(BasicDecay).GetField("settings", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(pickupDecay,
                         Resources.FindObjectsOfTypeAll<PickupDecaySettings>().Where(settings => settings.name == "Crafted Resource").First()
                     );
+
+                    // Pickup (interfereWithDockingObjects)
+                    networkPrefab_annealedGlass.gameObject.GetComponent<Pickup>().GetInterferees();
                 }
             }
 
@@ -535,6 +533,9 @@ namespace CGNiksCustomResources
                 typeof(GenericCraftingComponent).GetField("pickup", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(genericCraftingComponent, networkPrefab_glassSheet.gameObject.GetComponent<Pickup>());
                 typeof(GenericCraftingComponent).GetMethod("CalculateCentrePointOffset", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(genericCraftingComponent, null);
                 typeof(GenericCraftingComponent).GetField("cachedTransform", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(genericCraftingComponent, networkPrefab_glassSheet.gameObject.transform);
+
+                // Pickup (interfereWithDockingObjects)
+                networkPrefab_glassSheet.gameObject.GetComponent<Pickup>().GetInterferees();
             }
 
             glassItemSet = CustomRecipesAPI.Core.CreateItemSet("All Annealed Glass", glassItems.ToList());
